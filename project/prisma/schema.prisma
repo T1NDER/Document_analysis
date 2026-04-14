@@ -1,0 +1,85 @@
+// Prisma Schema for DocValidator Pro
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+}
+
+model User {
+  id            String    @id @default(cuid())
+  email         String    @unique
+  name          String?
+  password      String
+  role          String    @default("user") // admin, user
+  documents     Document[]
+  tasks         Task[]
+  createdAt     DateTime  @default(now())
+  updatedAt     DateTime  @updatedAt
+}
+
+model Document {
+  id              String    @id @default(cuid())
+  title           String
+  docType         String    // financial, legal, hr, medical, technical
+  status          String    @default("pending") // pending, validated, failed, review
+  rawData         String    // JSON string of raw OCR data
+  validatedData   String?   // JSON string of validated data
+  fileName        String?
+  filePath        String?
+  userId          String
+  user            User      @relation(fields: [userId], references: [id])
+  validations     Validation[]
+  comparisons1    Comparison[]  @relation("Doc1")
+  comparisons2    Comparison[]  @relation("Doc2")
+  createdAt       DateTime  @default(now())
+  updatedAt       DateTime  @updatedAt
+}
+
+model Validation {
+  id              String    @id @default(cuid())
+  documentId      String
+  document        Document  @relation(fields: [documentId], references: [id])
+  fieldType       String    // date, sum, inn, phone, etc.
+  fieldName       String
+  expectedValue   String?
+  actualValue     String
+  isValid         Boolean
+  message         String?
+  severity        String    @default("error") // error, warning, info
+  createdAt       DateTime  @default(now())
+}
+
+model Comparison {
+  id              String    @id @default(cuid())
+  documentId1     String
+  documentId2     String
+  document1       Document  @relation("Doc1", fields: [documentId1], references: [id])
+  document2       Document  @relation("Doc2", fields: [documentId2], references: [id])
+  differences     String    // JSON string of differences
+  similarity      Float     @default(0)
+  createdAt       DateTime  @default(now())
+}
+
+model Task {
+  id              String    @id @default(cuid())
+  title           String
+  description     String?
+  status          String    @default("open") // open, in_progress, closed
+  priority        String    @default("medium") // low, medium, high
+  assignedToId    String?
+  assignedTo      User?     @relation(fields: [assignedToId], references: [id])
+  documentId      String?
+  createdAt       DateTime  @default(now())
+  updatedAt       DateTime  @updatedAt
+}
+
+model Analytics {
+  id              String    @id @default(cuid())
+  metric          String
+  value           Float
+  category        String?
+  date            DateTime  @default(now())
+  metadata        String?   // JSON string for additional metadata
+}
